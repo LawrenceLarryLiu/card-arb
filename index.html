@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1419">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Card Arb">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>Card Arb</title>
+<style>
+:root {
+  --bg: #0f1419; --surface: #182029; --surface-2: #212b36; --line: #2c3946;
+  --text: #e8edf2; --muted: #8fa0b1; --faint: #5f7183;
+  --accent: #5b9dff; --good: #3ecf8e; --bad: #ff6b6b; --warn: #f5b84a;
+  --us: #6aa8ff; --uk: #c99bff;
+  --radius: 14px; --tap: 44px;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f4f6f8; --surface: #ffffff; --surface-2: #eef1f4; --line: #dde3e9;
+    --text: #15202b; --muted: #5d6c7b; --faint: #8a98a6;
+    --accent: #1f6fe5; --good: #0f9d63; --bad: #d64545; --warn: #b7791f;
+    --us: #1f6fe5; --uk: #8a4fd6; color-scheme: light;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); overscroll-behavior-y: none; }
+button, input, select { font: inherit; color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* top bar */
+header { position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; border-bottom: 1px solid var(--line); }
+.bar { display: flex; align-items: center; gap: 10px; }
+.bar h1 { font-size: 19px; margin: 0; flex: 1; letter-spacing: -.01em; }
+.status { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); display: inline-block; }
+.dot.off { background: var(--warn); }
+.iconbtn { width: var(--tap); height: var(--tap); border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface); display: grid; place-items: center; cursor: pointer; }
+.iconbtn svg { width: 20px; height: 20px; }
+.spin svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+main { padding: 12px 16px; max-width: 720px; margin: 0 auto; }
+.view { display: none; } .view.on { display: block; }
+
+/* controls */
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface-2); border-radius: 12px; padding: 3px; gap: 3px; }
+.seg button { border: 0; background: transparent; height: 38px; border-radius: 9px; font-weight: 600; cursor: pointer; color: var(--muted); }
+.seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 4px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px;
+  padding: 0 14px; height: 34px; cursor: pointer; font-size: 14px; color: var(--muted); }
+.chip.on { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+.row-ctl { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); padding: 6px 2px; }
+.linkbtn { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 6px 0; font-size: 13px; }
+
+/* list */
+.list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.item { display: grid; grid-template-columns: 26px 44px 1fr auto; gap: 10px; align-items: center;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; cursor: pointer; text-align: left; width: 100%; }
+.item.norank { grid-template-columns: 44px 1fr auto; }
+.rank { color: var(--faint); font-weight: 700; font-size: 13px; text-align: center; }
+.thumb { width: 44px; height: 60px; border-radius: 6px; background: var(--surface-2); object-fit: contain; }
+.title { font-weight: 600; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.path { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--surface-2); color: var(--muted); margin-right: 4px; vertical-align: 1px; }
+.badge.fb { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn); }
+.profit { text-align: right; }
+.profit b { display: block; font-size: 17px; }
+.profit small { color: var(--muted); font-size: 12px; }
+.pos { color: var(--good); } .neg { color: var(--bad); }
+.us { color: var(--us); } .uk { color: var(--uk); }
+.empty { text-align: center; color: var(--muted); padding: 40px 16px; line-height: 1.6; }
+
+/* search */
+.search { position: relative; }
+.search input { width: 100%; height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); padding: 0 14px; font-size: 16px; }
+.pair { display: flex; gap: 10px; font-size: 13px; margin-top: 3px; }
+
+/* sheet */
+.sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 30; display: none; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--bg); border-radius: 18px 18px 0 0;
+  max-height: 92vh; overflow-y: auto; padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform .22s ease; max-width: 720px; margin: 0 auto; }
+.sheet.on { transform: none; } .sheet-bg.on { display: block; }
+.grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 12px; }
+.sheet h2 { font-size: 18px; margin: 0 0 2px; }
+.hero { display: grid; grid-template-columns: 84px 1fr; gap: 14px; align-items: start; margin-bottom: 14px; }
+.hero img { width: 84px; border-radius: 8px; background: var(--surface-2); }
+table.prices { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0 4px; }
+.prices th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.prices td { padding: 8px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.prices td small { display: block; color: var(--faint); font-size: 11px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin: 12px 0; }
+.card h3 { margin: 0 0 8px; font-size: 14px; }
+.calc-in { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+label.f input, label.f select { height: 42px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); padding: 0 10px; font-size: 16px; color: var(--text); }
+.breakdown { font-size: 13px; margin-top: 10px; }
+.breakdown div { display: flex; justify-content: space-between; padding: 3px 0; color: var(--muted); }
+.breakdown div.total { color: var(--text); font-weight: 700; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 7px; font-size: 15px; }
+.links { display: flex; gap: 8px; flex-wrap: wrap; }
+.links a { color: var(--accent); font-size: 13px; text-decoration: none; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+
+/* settings */
+.set-group { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 12px; margin-bottom: 14px; }
+.set-group h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 10px 0 2px; }
+.set-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.set-row:last-child { border-bottom: 0; }
+.set-row span { flex: 1; } .set-row small { display: block; color: var(--faint); font-size: 12px; }
+.set-row input[type=number], .set-row input[type=text], .set-row input[type=password] { width: 110px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); padding: 0 10px; text-align: right; font-size: 16px; }
+.set-row input.wide { width: 170px; text-align: left; }
+.btn { height: var(--tap); border-radius: 12px; border: 0; background: var(--accent); color: #fff; font-weight: 600; padding: 0 16px; cursor: pointer; width: 100%; margin-top: 8px; }
+.btn.ghost { background: var(--surface-2); color: var(--text); }
+.note { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+/* tabs */
+nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; display: grid; grid-template-columns: repeat(3, 1fr);
+  background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+nav.tabs button { border: 0; background: none; height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: var(--muted); cursor: pointer; }
+nav.tabs button.on { color: var(--accent); }
+nav.tabs svg { width: 22px; height: 22px; }
+.toast { position: fixed; left: 16px; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 40; background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 12px; padding: 12px 14px; font-size: 14px; display: none; max-width: 688px; margin: 0 auto; }
+.toast.on { display: block; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Card Arb</h1>
+    <button class="iconbtn" id="refreshBtn" aria-label="Refresh data">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+  </div>
+  <div class="status" id="status"></div>
+</header>
+
+<main>
+  <section class="view on" id="v-top">
+    <div class="seg" id="dirSeg">
+      <button data-dir="US>UK" class="on">Buy US → Sell UK</button>
+      <button data-dir="UK>US">Buy UK → Sell US</button>
+    </div>
+    <div class="chips" id="gradeChips">
+      <button class="chip on" data-g="all">All</button>
+      <button class="chip" data-g="raw">Raw</button>
+      <button class="chip" data-g="psa10">PSA 10</button>
+      <button class="chip" data-g="grade9">Grade 9</button>
+      <button class="chip" data-g="sealed">Sealed</button>
+    </div>
+    <div class="row-ctl">
+      <span id="topCount"></span>
+      <button class="linkbtn" id="sortBtn">Sort: Profit</button>
+    </div>
+    <div class="list" id="topList"></div>
+  </section>
+
+  <section class="view" id="v-search">
+    <div class="search"><input id="q" type="search" placeholder="Search cards or sealed (e.g. umbreon 161, booster box)" autocomplete="off"></div>
+    <div class="chips" id="setChips"></div>
+    <div class="list" id="searchList"></div>
+  </section>
+
+  <section class="view" id="v-settings">
+    <div id="settingsForm"></div>
+  </section>
+</main>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<nav class="tabs">
+  <button class="on" data-v="top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>Top 20</button>
+  <button data-v="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search</button>
+  <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</button>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>
