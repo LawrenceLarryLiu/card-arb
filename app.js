@@ -81,6 +81,15 @@ function liquid(e) {
   return e.sales30d >= S.minSales30d;
 }
 
+const STALE_DAYS = 45;
+function daysOld(d) { return d ? Math.floor((Date.now() - new Date(d)) / 86400000) : null; }
+function ukAge() {
+  const sets = Object.values(DATA?.ukSets || {});
+  if (!sets.length) return null;
+  const ds = sets.map((s) => daysOld(s.asOf));
+  return { n: sets.length, newest: Math.min(...ds), oldest: Math.max(...ds) };
+}
+
 function gradesFor(item) { return item.kind === "sealed" ? ["raw"] : ["raw", "psa10", "grade9"]; }
 function gradeLabel(item, g) { return item.kind === "sealed" ? "Sealed" : GRADES[g]; }
 
@@ -112,7 +121,7 @@ function renderTop() {
   if (!DATA) { list.innerHTML = emptyState(); $("#topCount").textContent = ""; return; }
   if (!DATA.items.some((i) => i.uk)) {
     $("#topCount").textContent = "";
-    list.innerHTML = `<div class="empty">No UK prices in this data yet, so there's nothing to compare.<br><small>${esc(DATA.status?.pulse || "")}</small><br>US prices are still searchable in the Search tab.</div>`;
+    list.innerHTML = `<div class="empty">No UK prices in this data yet, so there's nothing to compare.<br><small>${esc(DATA.status?.uk || "")}</small><br>US prices are still searchable in the Search tab.</div>`;
     return;
   }
   const opps = opportunities();
@@ -123,12 +132,14 @@ function renderTop() {
 
 function oppRow({ it, g, r }, rank) {
   const fb = (r.b.fallback || r.s.fallback) ? `<span class="badge fb">eBay</span>` : "";
+  const ukE = r.from === "uk" ? r.b : r.s, age = daysOld(ukE.asOf);
+  const old = age != null && age > STALE_DAYS ? `<span class="badge fb">UK ${age}d old</span>` : "";
   return `<button class="item" data-id="${esc(it.id)}" data-g="${g}">
     <span class="rank">${rank}</span>
     ${thumb(it)}
     <span>
       <div class="title">${esc(it.name)}</div>
-      <div class="sub"><span class="badge">${gradeLabel(it, g)}</span>${fb}${esc(it.set)}${it.number ? " · " + esc(it.number) : ""}</div>
+      <div class="sub"><span class="badge">${gradeLabel(it, g)}</span>${fb}${old}${esc(it.set)}${it.number ? " · " + esc(it.number) : ""}</div>
       <div class="path num"><span class="${r.from}">${fmt(r.buy, r.from)}</span> → <span class="${r.to}">${fmt(r.sell, r.to)}</span></div>
     </span>
     <span class="profit num"><b class="${r.profit >= 0 ? "pos" : "neg"}">${fmt(r.profit, r.to, 0)}</b><small>${pct(r.roi)}</small></span>
@@ -193,13 +204,14 @@ function openSheet(id, g) {
       const meta = [e.src, e.sales30d != null ? `${e.sales30d} sales/30d` : "sales n/a"];
       if (e.fallback) meta.push(`primary ${fmt(e.primaryPrice, reg)}`);
       if (e.lastSold) meta.push(`last ${fmt(e.lastSold, reg)} ${e.lastSoldDate || ""}`);
+      if (e.asOf) meta.push(`as of ${e.asOf} (${daysOld(e.asOf)}d)`);
       return `<td class="num"><b class="${reg}">${fmt(e.price, reg)}</b>${e.fallback ? ' <span class="badge fb">eBay</span>' : ""}<small>${esc(meta.join(" · "))}</small></td>`;
     };
     return `<tr><td>${gradeLabel(it, gr)}</td>${cell("us")}${cell("uk")}</tr>`;
   }).join("");
   const links = [it.tcgUrl && `<a href="${esc(it.tcgUrl)}" target="_blank" rel="noopener">TCGplayer</a>`,
     it.pcUrl && `<a href="${esc(it.pcUrl)}" target="_blank" rel="noopener">PriceCharting</a>`,
-    it.ukUrl && `<a href="${esc(it.ukUrl)}" target="_blank" rel="noopener">PulseTCG</a>`].filter(Boolean).join("");
+    it.ukUrl && `<a href="${esc(it.ukUrl)}" target="_blank" rel="noopener">UK source</a>`].filter(Boolean).join("");
 
   sheet.innerHTML = `<div class="grab"></div>
     <div class="hero">${it.image ? `<img src="${esc(it.image)}" alt="">` : "<span></span>"}
@@ -386,7 +398,8 @@ function ago(iso) {
 function renderStatus() {
   const on = navigator.onLine;
   $("#status").innerHTML = `<span class="dot ${on ? "" : "off"}"></span>${on ? "Online" : "Offline"}` +
-    (DATA ? ` · data ${ago(DATA.generatedAt)} · £1 = $${(1 / rate()).toFixed(3)}` : " · no data yet");
+    (DATA ? ` · data ${ago(DATA.generatedAt)} · £1 = $${(1 / rate()).toFixed(3)}` : " · no data yet") +
+    (DATA ? ((a) => a ? ` · UK ${a.n} set${a.n > 1 ? "s" : ""}, ${a.newest === a.oldest ? a.newest : a.newest + "–" + a.oldest}d old` : " · no UK prices")(ukAge()) : "");
 }
 function renderAll() { renderStatus(); renderTop(); renderSetChips(); renderSearch(); renderSettings(); }
 

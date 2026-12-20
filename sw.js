@@ -1,6 +1,6 @@
 /* App shell: cache-first so the app opens with no signal. Card images: cached as they're seen.
    Price data is NOT handled here — it lives in IndexedDB and only changes when you tap refresh. */
-const SHELL = "cardarb-shell-v1";
+const SHELL = "cardarb-shell-v2";
 const IMAGES = "cardarb-img-v1";
 const FILES = ["./", "index.html", "app.js", "manifest.json", "icon-192.png", "icon-512.png"];
 
